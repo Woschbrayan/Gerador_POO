@@ -1,60 +1,81 @@
-# Gerador_POO
-NOME: João Vitor Soares da Silva
-RA: 2022101698
+# Power Grid
 
-NOME: Yan Percegona Weiss
-RA: 2022101667
+A Python model of a small power grid. It matches generators to loads, uses clean sources first, and shows what it could not supply. It has no dependencies.
 
-NOME: Gustavo Almeida de Freitas
-RA: 2022202287
+This started as a group assignment for an object-oriented programming course at UniBrasil, by João Vitor Soares da Silva, Yan Percegona Weiss, Gustavo Almeida de Freitas and Brayan Wosch. The current version was rewritten later, in English, with the same requirements.
 
-NOME: Brayan Wosch
-RA:2022100986
+## The problem
 
-• Gerador – representa um gerador de energia. Deve ter os atributos nome,
-capacidade_maxima e capacidade_atual e os métodos gerar(energia) e
-desligar()
-• Defina a classe Carga que representa a demanda de energia em MW. A classe deve ter os
-atributos nome e energia e os métodos conectar() e desconectar()
-• Crie a classe SistemaDeGeracao que representa o sistema de geração e consumo de
-energia em MW. A classe deve ter como atributos uma lista de geradores (com objetos da
-classe Gerador) e uma lista de demandas de energia (com objetos da classe Carga). Esta
-classe deve ter também os métodos adicionar_gerador(gerador),
-adicionar_carga(carga) e balancear(). O método balancear() deve ajustar
-a energia gerada por cada gerador do sistema para atender à demanda exigida pelas cargas.
-Em caso de sobrecarga a classe deve notificar o usuário do problema.
-• (para obter a nota máxima) use o pytest e o coverage para gerar testes que cubram até
-100% do código criado.
+Given generators with different sources, capacities and costs, decide how much each one produces:
 
-Usando a versão 1.0 do gerador da atividade anterior, use-o como base e crie a classe
-GeradorQualificado (herdada da classe Gerador) para incluir os atributos:
-• tipo_geracao (que pode ser hidrelétrica, eólica, solar ou termelétrica)
-• custo_mw, indicando o custo de geração por MW
-A classe deve incluir também o método:
-• Exportar_dados : este método vai gerar um arquivo em formato CSV que poderá ser
-aberto no Excel. Este arquivo conterá todos os resultados do balanceamento, incluindo os
-geradores usados, cargas atendidas, capacidade usada e custo correspondente.
-Crie a classe SistemaDeGeracaoVerde, herdada do SistemaDeGeracao, que use as
-informações da nova classe GeradorQualificado para:
-• priorizar acima de tudo o uso de energias limpas (só usar termelétricas se não houver
-alternativa para atender à demanda)
-• minimizar o custo respeitando na medida do possível a proteção ao meio ambiente.
-• o sistema deve balancear automaticamente a geração de energia a cada inclusão de geradores
-ou cargas (ao inserir, balanceia automaticamente).
-• em caso de demanda maior do que a geração disponível o sistema deve desconectar uma ou
-mais das cargas requisitadas até que a demanda esteja dentro do que é possível atender com
-a matriz energética disponível. A classe deve informar ao usuário quais cargas foram
-desconectadas quando isso for necessário.
-• reportar os totais por tipo de geração e o respectivo custo médio por MW de cada tipo de
-geração para a carga atual. Para isso crie um método que retorne um objeto do tipo dict()
-contendo as informações solicitadas.
-• (para obter a nota máxima) use o p•
-Ao iniciar sem geradores, tentar conectar uma carga resulta em mantê-la na lista,
-desconectada, com a classe reportando que a carga não foi atendida
-• Ao conectar um gerador, se houverem cargas (conectadas ou não), deve-se balancear o
-sistema para atender ao máximo de cargas possível, conforme os requisitos
-• Os geradores devem ser usados por ordem de custo de geração de modo a minimizar o
-custo, com prioridade pelo respeito ao meio-ambiente: usinas poluentes são a última escolha
-independente de custo.
-• Ao incluir um novo gerador com custo menor do que algum em uso (e que gere energia
-limpa), balancear a carga de forma a aproveitá-lo.
+1. Clean sources come first. Thermal plants run only when there is no alternative.
+2. Within each group, the cheapest generators come first.
+3. When demand exceeds capacity, some loads are disconnected, keeping as many as possible connected.
+4. Every new generator or load rebalances the system.
+
+## Try it
+
+Python 3.11 or newer.
+
+```bash
+git clone https://github.com/Woschbrayan/Gerador_POO.git
+cd Gerador_POO
+python3 -m power_grid example.json
+```
+
+```text
+Generator       Source            Output        Cost
+River dam       hydro         300/300 MW    27000.00
+Coast wind      wind          120/120 MW     8400.00
+Valley solar    solar           80/80 MW     6800.00
+Gas plant       thermal        70/200 MW     4200.00
+
+By source                         Energy     Average
+hydro                             300 MW       90.00
+wind                              120 MW       70.00
+solar                              80 MW       85.00
+thermal                            70 MW       60.00
+
+Unserved loads: Steelworks (400 MW)
+```
+
+The gas plant is the cheapest and still runs last. Add `--csv balance.csv` to export the result to a spreadsheet.
+
+As a library:
+
+```python
+from power_grid import GreenGenerationSystem, Load, PricedGenerator, Source
+
+system = GreenGenerationSystem()
+system.add_generator(PricedGenerator("Dam", 100, Source.HYDRO, cost_per_mw=90))
+system.add_load(Load("City", 60))
+system.totals_by_source()[Source.HYDRO].average_cost  # 90.0
+```
+
+## Design
+
+| Class | Role |
+|---|---|
+| `Generator` | Capacity and current output; refuses to exceed the capacity |
+| `PricedGenerator` | A generator with a source and a cost per MW |
+| `Load` | Demand that can be connected or disconnected |
+| `GenerationSystem` | Balances on request and raises an error on overload |
+| `GreenGenerationSystem` | Balances after every change, following the rules above |
+
+Loads are connected from the smallest to the largest, which gives the highest possible number of loads served. A test compares this with every other choice in 200 random systems.
+
+## Tests
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install --upgrade pip
+.venv/bin/pip install --group dev
+.venv/bin/pytest --cov=power_grid --cov-branch
+```
+
+CI requires 100% line and branch coverage, on Python 3.11 and 3.14.
+
+## Limitations
+
+- It balances one moment in time: there are no schedules, start-up costs or transmission losses.
+- Loads have no priority. In the example, the hospital stays connected because it is small, not because it matters more.

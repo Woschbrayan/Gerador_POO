@@ -1,0 +1,14 @@
+{
+    "generators": [
+        { "name": "River dam", "capacity": 300, "source": "hydro", "cost_per_mw": 90 },
+        { "name": "Coast wind", "capacity": 120, "source": "wind", "cost_per_mw": 70 },
+        { "name": "Valley solar", "capacity": 80, "source": "solar", "cost_per_mw": 85 },
+        { "name": "Gas plant", "capacity": 200, "source": "thermal", "cost_per_mw": 60 }
+    ],
+    "loads": [
+        { "name": "City", "energy": 320 },
+        { "name": "Hospital", "energy": 40 },
+        { "name": "Factory", "energy": 210 },
+        { "name": "Steelworks", "energy": 400 }
+    ]
+}
